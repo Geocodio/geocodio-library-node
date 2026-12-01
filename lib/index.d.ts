@@ -543,26 +543,26 @@ declare module 'geocodio-library-node' {
     constructor(apiKey?: string, hostname?: string, apiVersion?: string);
 
     // Geocoding methods
-    geocode(query: string | AddressInputComponents, fields?: FieldOption[], limit?: number): Promise<SingleGeocodeResponse>;
-    geocode<Q extends string | AddressInputComponents, T extends Array<Q> | Record<string, Q>>(query: T, fields?: FieldOption[], limit?: number): Promise<BatchGeocodeResponse<Q, T>>;
+    geocode(query: string | AddressInputComponents, fields?: FieldOption[], limit?: number | null): Promise<SingleGeocodeResponse>;
+    geocode<Q extends string | AddressInputComponents, T extends Array<Q> | Record<string, Q>>(query: T, fields?: FieldOption[], limit?: number | null): Promise<BatchGeocodeResponse<Q, T>>;
 
     // Geocode with distance
     geocode(
       query: string | AddressInputComponents,
       fields?: FieldOption[],
-      limit?: number,
+      limit?: number | null,
       distanceOptions?: GeocodeDistanceOptions
     ): Promise<SingleGeocodeResponseWithDistance>;
 
     // Reverse geocoding methods
-    reverse(query: string | [number, number], fields?: FieldOption[], limit?: number): Promise<ReverseGeocodeResponse>;
-    reverse<Q extends string | [number, number], T extends Array<Q> | Record<string, Q>>(query: T, fields?: FieldOption[], limit?: number): Promise<BatchReverseGeocodeResponse<Q, T>>;
+    reverse(query: string | [number, number], fields?: FieldOption[], limit?: number | null): Promise<ReverseGeocodeResponse>;
+    reverse<Q extends string | [number, number], T extends Array<Q> | Record<string, Q>>(query: T, fields?: FieldOption[], limit?: number | null): Promise<BatchReverseGeocodeResponse<Q, T>>;
 
     // Reverse with distance
     reverse(
       query: string | [number, number],
       fields?: FieldOption[],
-      limit?: number,
+      limit?: number | null,
       distanceOptions?: GeocodeDistanceOptions
     ): Promise<ReverseGeocodeResponseWithDistance>;
 
