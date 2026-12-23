@@ -49,10 +49,27 @@ declare module 'geocodio-library-node' {
   // The key is only present when at least one warning was raised.
   export type Warnings = string[];
 
-  // Errors thrown for non-2xx API responses
+  // Errors thrown for non-2xx API responses. Network errors (no response) are
+  // passed through from axios and carry no status.
   export interface GeocodioError extends Error {
-    code: number;
+    // The API's error code, e.g. "credits_exhausted". Missing on a rate limit (429).
+    code?: string;
+    // HTTP status
+    status: number;
+    reference?: string;
+    // ISO 8601
+    resetsAt?: string;
+    actionUrl?: string;
     warnings: Warnings;
+  }
+
+  // Last-seen account balance. A value the API did not send is null.
+  export interface Balance {
+    includedLookupsRemaining: number | null;
+    creditsRemaining: number | null;
+    usageLimitRemaining: number | null;
+    // ISO 8601
+    usageReset: string | null;
   }
 
   // Coordinate input types (accept multiple formats)
@@ -83,6 +100,7 @@ declare module 'geocodio-library-node' {
     origin: DistanceOrigin;
     mode: string;
     destinations: DistanceDestination[];
+    _warnings?: Warnings;
   }
 
   export interface DistanceMatrixResult {
@@ -93,6 +111,7 @@ declare module 'geocodio-library-node' {
   export interface DistanceMatrixResponse {
     mode: string;
     results: DistanceMatrixResult[];
+    _warnings?: Warnings;
   }
 
   // Distance options
@@ -497,6 +516,7 @@ declare module 'geocodio-library-node' {
     }> : Record<keyof T, {
       response: SingleGeocodeResponse;
     }>;
+    _warnings?: Warnings;
   }
 
   export interface ReverseGeocodeResponse {
@@ -511,6 +531,7 @@ declare module 'geocodio-library-node' {
     }> : Record<keyof T, {
       response: ReverseGeocodeResponse;
     }>;
+    _warnings?: Warnings;
   }
 
   // List API types
@@ -541,6 +562,9 @@ declare module 'geocodio-library-node' {
 
   export default class Geocodio {
     constructor(apiKey?: string, hostname?: string, apiVersion?: string);
+
+    // Null until a response carries at least one balance header
+    readonly balance: Balance | null;
 
     // Geocoding methods
     geocode(query: string | AddressInputComponents, fields?: FieldOption[], limit?: number): Promise<SingleGeocodeResponse>;
