@@ -4,6 +4,7 @@
 <!-- toc -->
 
 - [Installation](#installation)
+- [Upgrading to 3.0](#upgrading-to-30)
 - [Usage](#usage)
   * [Single geocoding](#single-geocoding)
   * [Batch geocoding](#batch-geocoding)
@@ -38,6 +39,10 @@ You can install the package via npm or yarn (pick one):
 $ npm install --save geocodio-library-node
 $ yarn add geocodio-library-node
 ```
+
+## Upgrading to 3.0
+
+`err.code` is now the API's error code, such as `credits_exhausted`, and the HTTP status moved to `err.status`. An old check such as `err.code === 403` does not fail loudly, it just stops matching. Replace it with `err.status === 403`. The TypeScript types for census data changed too. See the [CHANGELOG](CHANGELOG.md) for before and after examples.
 
 ## Usage
 

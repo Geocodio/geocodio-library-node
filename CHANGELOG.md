@@ -2,6 +2,48 @@
 
 All notable changes to `geocodio-library-node` will be documented in this file
 
+## 3.0.0 - 2026-12-23
+
+### Breaking
+
+- **`err.code` is now the API's error code (a string), not the HTTP status.** The HTTP status moved to `err.status`. An old check such as `err.code === 403` does not fail loudly, it just stops matching. Replace it with `err.status === 403`.
+
+  ```javascript
+  // Before
+  if (err.code === 403) { ... }
+
+  // After
+  if (err.status === 403) { ... }
+  // or match the reason
+  if (err.code === 'credits_exhausted') { ... }
+  ```
+
+  In TypeScript, `GeocodioError.code` changed from `number` to an optional `string`. A rate limit (429) has no `code`.
+
+- **The census types match what the API returns.** `fields.census` is keyed by census year, and `place_fips` is replaced by `place`.
+
+  ```typescript
+  // Before
+  const tract = result.fields?.census?.tract_code;
+  const placeCode = result.fields?.census?.place_fips;
+
+  // After
+  const tract = result.fields?.census?.['2024']?.tract_code;
+  const placeCode = result.fields?.census?.['2024']?.place?.fips;
+  ```
+
+  The response itself has not changed, only the types.
+
+### Added
+
+- Errors carry `status`, `reference`, `resetsAt` and `actionUrl`, including errors from failed downloads.
+- A rate limit (429) has the message "Too many requests" instead of "Error".
+- `geocoder.balance` holds the last-seen account balance.
+- Types: `Balance`, `CensusPlace`, `CountySubdivision`, `address_lines` on `GeocodedAddress`, and top-level `_warnings` on batch, `distance()` and `distanceMatrix()` responses.
+- `FieldOption` accepts field names that are newer than the library.
+
+The type changes are based on [pull request #46](https://github.com/Geocodio/geocodio-library-node/pull/46) by [Sparticuz](https://github.com/Sparticuz).
+
 ## 2.5.0 - 2026-12-01
 
 - Updated default API version to v2.2
