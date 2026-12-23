@@ -4,6 +4,7 @@
 <!-- toc -->
 
 - [Installation](#installation)
+- [Upgrading to 3.0](#upgrading-to-30)
 - [Usage](#usage)
   * [Single geocoding](#single-geocoding)
   * [Batch geocoding](#batch-geocoding)
@@ -11,6 +12,8 @@
   * [Address components](#address-components)
   * [Limit results](#limit-results)
   * [Warnings](#warnings)
+  * [Errors](#errors)
+  * [Account balance](#account-balance)
   * [Distance calculation](#distance-calculation)
   * [Distance matrix](#distance-matrix)
   * [Async distance jobs](#async-distance-jobs)
@@ -36,6 +39,10 @@ You can install the package via npm or yarn (pick one):
 $ npm install --save geocodio-library-node
 $ yarn add geocodio-library-node
 ```
+
+## Upgrading to 3.0
+
+`err.code` is now the API's error code, such as `credits_exhausted`, and the HTTP status moved to `err.status`. An old check such as `err.code === 403` does not fail loudly, it just stops matching. Replace it with `err.status === 403`. The TypeScript types for census data changed too. See the [CHANGELOG](CHANGELOG.md) for before and after examples.
 
 ## Usage
 
@@ -263,11 +270,14 @@ Warnings show up in a few places, depending on what raised them:
 
 | Where | Applies to |
 | -- | -- |
-| `response._warnings` | Single `geocode(...)` and `reverse(...)`, and the `list` and distance matrix job methods |
-| `response.results[i].response._warnings` | Batch `geocode(...)` and `reverse(...)` — warnings are attached per address |
+| `response._warnings` | Single `geocode(...)` and `reverse(...)`, `distance(...)`, `distanceMatrix(...)`, and the `list` and distance matrix job methods |
+| `response._warnings` | Batch `geocode(...)` and `reverse(...)`, for notices about the whole request such as a low balance |
+| `response.results[i].response._warnings` | Batch `geocode(...)` and `reverse(...)`, for warnings about one address |
 | `response.results[i]._warnings` | An individual geocoding result, e.g. an `ffiec` append skipped because the match is not street-level |
 
 All of these are typed as an optional `_warnings?: Warnings` (a `string[]`) in the TypeScript definitions.
+
+A low balance is reported as a warning starting with `free_tier_low:`, `credits_low:` or `usage_limit_low:`. A batch request carries it once, at the top level of the response, not on each address.
 
 Warnings are also attached to error responses, where they are available on the thrown error as `warnings` (always an array, empty when the API sent none):
 
@@ -275,7 +285,7 @@ Warnings are also attached to error responses, where they are available on the t
 geocoder.geocode('1109 N Highland St', ['congress'])
   .catch(err => {
     console.error(err.message); // "Could not geocode address. Postal code or city required."
-    console.error(err.code);    // 422
+    console.error(err.status);  // 422
 
     err.warnings.forEach(warning => console.warn(warning));
     // "The field congress is not recognized. Did you mean cd?"
@@ -284,6 +294,56 @@ geocoder.geocode('1109 N Highland St', ['congress'])
 
 > [!TIP]
 > Warnings are worth logging during development — they are how the API tells you a field append was silently skipped, which otherwise looks like missing data.
+
+### Errors
+
+An error response from the API is thrown as an `Error` with these properties:
+
+| Property | Description |
+| -- | -- |
+| `message` | Human-readable reason |
+| `status` | HTTP status, e.g. `403` |
+| `code` | The API's error code as a string, e.g. `credits_exhausted`. See the `ApiError` schema in the [OpenAPI specification](https://api.geocod.io/openapi-spec.yml) |
+| `reference` | Link to documentation, when the API sends one |
+| `resetsAt` | When the block lifts on its own (ISO 8601 string), when the API sends it |
+| `actionUrl` | Dashboard page where you can resolve the error, when the API sends one |
+| `warnings` | See [Warnings](#warnings) |
+
+```javascript
+geocoder.geocode('1109 N Highland St, Arlington, VA')
+  .catch(err => {
+    if (err.code === 'credits_exhausted') {
+      console.error(err.status);    // 403 (402 when creating a distance job)
+      console.error(err.actionUrl); // Where to resolve it
+    } else if (err.status === 429) {
+      // Rate limited. A 429 has no `code`, so check the status
+    }
+  });
+```
+
+Properties the API did not send are `undefined`. Network errors, such as a timeout, are passed through from axios: they have a `code` such as `ECONNABORTED` and no `status`.
+
+A batch request succeeds even when single addresses fail. Nothing is thrown, and a failed item has its own `error` and `code` in `response.results[i].response`.
+
+### Account balance
+
+`geocoder.balance` holds the balance from the latest response that reported one:
+
+```javascript
+await geocoder.geocode('1109 N Highland St, Arlington, VA');
+
+console.log(geocoder.balance);
+/*
+{
+  includedLookupsRemaining: 1200,
+  creditsRemaining: 5000,
+  usageLimitRemaining: null,
+  usageReset: null
+}
+*/
+```
+
+It is `null` until a response reports a balance. A value that does not apply to your team is `null`. Some responses report no balance, including a `403` for a used up balance, so `geocoder.balance` can be old after such an error.
 
 ### Distance calculations
 

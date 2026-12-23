@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "es2017",
+    "types": []
+  },
+  "files": ["../lib/index.d.ts", "fixture.ts"]
+}

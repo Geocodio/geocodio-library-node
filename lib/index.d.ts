@@ -49,10 +49,27 @@ declare module 'geocodio-library-node' {
   // The key is only present when at least one warning was raised.
   export type Warnings = string[];
 
-  // Errors thrown for non-2xx API responses
+  // Errors thrown for non-2xx API responses. Network errors (no response) are
+  // passed through from axios and carry no status.
   export interface GeocodioError extends Error {
-    code: number;
+    // The API's error code, e.g. "credits_exhausted". Missing on a rate limit (429).
+    code?: string;
+    // HTTP status
+    status: number;
+    reference?: string;
+    // ISO 8601
+    resetsAt?: string;
+    actionUrl?: string;
     warnings: Warnings;
+  }
+
+  // Last-seen account balance. A value the API did not send is null.
+  export interface Balance {
+    includedLookupsRemaining: number | null;
+    creditsRemaining: number | null;
+    usageLimitRemaining: number | null;
+    // ISO 8601
+    usageReset: string | null;
   }
 
   // Coordinate input types (accept multiple formats)
@@ -83,6 +100,7 @@ declare module 'geocodio-library-node' {
     origin: DistanceOrigin;
     mode: string;
     destinations: DistanceDestination[];
+    _warnings?: Warnings;
   }
 
   export interface DistanceMatrixResult {
@@ -93,6 +111,7 @@ declare module 'geocodio-library-node' {
   export interface DistanceMatrixResponse {
     mode: string;
     results: DistanceMatrixResult[];
+    _warnings?: Warnings;
   }
 
   // Distance options
@@ -333,15 +352,30 @@ declare module 'geocodio-library-node' {
     area_code: string;
   }
 
+  export interface CensusPlace {
+    name: string;
+    fips: string;
+  }
+
+  export interface CountySubdivision {
+    name: string;
+    fips: string;
+    fips_class: {
+      class_code: string;
+      description: string;
+    };
+  }
+
   export interface Census {
     census_year: number;
     state_fips: string;
     county_fips: string;
-    place_fips: string;
     tract_code: string;
     block_code: string;
     block_group: string;
     full_fips: string;
+    place?: CensusPlace;
+    county_subdivision?: CountySubdivision;
     metro_micro_statistical_area?: MetroArea;
     combined_statistical_area?: StatisticalArea;
     metropolitan_division?: StatisticalArea;
@@ -390,7 +424,8 @@ declare module 'geocodio-library-node' {
     state_legislative_districts?: StateLegislativeDistricts;
     school_districts?: SchoolDistricts;
     timezone?: Timezone;
-    census?: Census;
+    // Keyed by census year, e.g. census["2024"]
+    census?: Record<string, Census>;
     zip4?: Zip4;
     uk_westminster?: UKLegislativeDistrict[];
     uk_devolved?: UKLegislativeDistrict[];
@@ -400,6 +435,7 @@ declare module 'geocodio-library-node' {
 
   export interface GeocodedAddress {
     address_components: AddressComponents;
+    address_lines: string[];
     formatted_address: string;
     location: Location;
     accuracy: number;
@@ -483,20 +519,29 @@ declare module 'geocodio-library-node' {
     | 'au-federal-electorate'
     | 'au-federal-electorate-next'
     | 'au-state-electorate'
-    | 'gazetteer';
+    | 'gazetteer'
+    // Accepts newer fields while keeping autocomplete for the ones above
+    | (string & {});
 
   export interface SingleGeocodeResponse {
     results: GeocodedAddress[];
     _warnings?: Warnings;
   }
 
+  // A failed batch item carries its own error and code; nothing is thrown
+  export interface BatchItemError {
+    error?: string;
+    code?: string;
+  }
+
   export interface BatchGeocodeResponse<Q extends string | AddressInputComponents, T extends Array<Q> | Record<string, Q>> {
     results: T extends Array<Q> ? Array<{
       query: Q;
-      response: SingleGeocodeResponse;
+      response: SingleGeocodeResponse & BatchItemError;
     }> : Record<keyof T, {
-      response: SingleGeocodeResponse;
+      response: SingleGeocodeResponse & BatchItemError;
     }>;
+    _warnings?: Warnings;
   }
 
   export interface ReverseGeocodeResponse {
@@ -507,10 +552,11 @@ declare module 'geocodio-library-node' {
   export interface BatchReverseGeocodeResponse<Q extends string | [number, number], T extends Array<Q> | Record<string, Q>> {
     results: T extends Array<Q> ? Array<{
       query: Q;
-      response: ReverseGeocodeResponse;
+      response: ReverseGeocodeResponse & BatchItemError;
     }> : Record<keyof T, {
-      response: ReverseGeocodeResponse;
+      response: ReverseGeocodeResponse & BatchItemError;
     }>;
+    _warnings?: Warnings;
   }
 
   // List API types
@@ -541,6 +587,9 @@ declare module 'geocodio-library-node' {
 
   export default class Geocodio {
     constructor(apiKey?: string, hostname?: string, apiVersion?: string);
+
+    // Null until a response carries at least one balance header
+    readonly balance: Balance | null;
 
     // Geocoding methods
     geocode(query: string | AddressInputComponents, fields?: FieldOption[], limit?: number): Promise<SingleGeocodeResponse>;
