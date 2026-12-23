@@ -39,7 +39,7 @@ All notable changes to `geocodio-library-node` will be documented in this file
 - Errors carry `status`, `reference`, `resetsAt` and `actionUrl`, including errors from failed downloads.
 - A rate limit (429) has the message "Too many requests" instead of "Error".
 - `geocoder.balance` holds the last-seen account balance.
-- Types: `Balance`, `CensusPlace`, `CountySubdivision`, `address_lines` on `GeocodedAddress`, and top-level `_warnings` on batch, `distance()` and `distanceMatrix()` responses.
+- Types: `Balance`, `CensusPlace`, `CountySubdivision`, `address_lines` on `GeocodedAddress`, `error` and `code` on failed batch items, and top-level `_warnings` on batch, `distance()` and `distanceMatrix()` responses.
 - `FieldOption` accepts field names that are newer than the library.
 
 The type changes are based on [pull request #46](https://github.com/Geocodio/geocodio-library-node/pull/46) by [Sparticuz](https://github.com/Sparticuz).

@@ -22,9 +22,16 @@ export async function usage(geocoder: Geocodio) {
     each => each._warnings
   );
 
+  const failures = [
+    batch.results[0].response.error,
+    batch.results[0].response.code,
+    reverseBatch.results[0].response.error,
+    reverseBatch.results[0].response.code
+  ];
+
   const credits: number | null | undefined = geocoder.balance?.creditsRemaining;
 
-  return { lines, place, classCode, warnings, credits };
+  return { lines, place, classCode, warnings, failures, credits };
 }
 
 export function describe(error: GeocodioError) {

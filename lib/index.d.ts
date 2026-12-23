@@ -528,12 +528,18 @@ declare module 'geocodio-library-node' {
     _warnings?: Warnings;
   }
 
+  // A failed batch item carries its own error and code; nothing is thrown
+  export interface BatchItemError {
+    error?: string;
+    code?: string;
+  }
+
   export interface BatchGeocodeResponse<Q extends string | AddressInputComponents, T extends Array<Q> | Record<string, Q>> {
     results: T extends Array<Q> ? Array<{
       query: Q;
-      response: SingleGeocodeResponse;
+      response: SingleGeocodeResponse & BatchItemError;
     }> : Record<keyof T, {
-      response: SingleGeocodeResponse;
+      response: SingleGeocodeResponse & BatchItemError;
     }>;
     _warnings?: Warnings;
   }
@@ -546,9 +552,9 @@ declare module 'geocodio-library-node' {
   export interface BatchReverseGeocodeResponse<Q extends string | [number, number], T extends Array<Q> | Record<string, Q>> {
     results: T extends Array<Q> ? Array<{
       query: Q;
-      response: ReverseGeocodeResponse;
+      response: ReverseGeocodeResponse & BatchItemError;
     }> : Record<keyof T, {
-      response: ReverseGeocodeResponse;
+      response: ReverseGeocodeResponse & BatchItemError;
     }>;
     _warnings?: Warnings;
   }
