@@ -39,7 +39,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests (includes eslint via pretest)
+      - name: Run tests (includes eslint and the type check via pretest)
         run: npm test
         env:
           GEOCODIO_API_KEY: ${{ secrets.GEOCODIO_API_KEY }}

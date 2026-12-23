@@ -352,15 +352,30 @@ declare module 'geocodio-library-node' {
     area_code: string;
   }
 
+  export interface CensusPlace {
+    name: string;
+    fips: string;
+  }
+
+  export interface CountySubdivision {
+    name: string;
+    fips: string;
+    fips_class: {
+      class_code: string;
+      description: string;
+    };
+  }
+
   export interface Census {
     census_year: number;
     state_fips: string;
     county_fips: string;
-    place_fips: string;
     tract_code: string;
     block_code: string;
     block_group: string;
     full_fips: string;
+    place?: CensusPlace;
+    county_subdivision?: CountySubdivision;
     metro_micro_statistical_area?: MetroArea;
     combined_statistical_area?: StatisticalArea;
     metropolitan_division?: StatisticalArea;
@@ -409,7 +424,8 @@ declare module 'geocodio-library-node' {
     state_legislative_districts?: StateLegislativeDistricts;
     school_districts?: SchoolDistricts;
     timezone?: Timezone;
-    census?: Census;
+    // Keyed by census year, e.g. census["2024"]
+    census?: Record<string, Census>;
     zip4?: Zip4;
     uk_westminster?: UKLegislativeDistrict[];
     uk_devolved?: UKLegislativeDistrict[];
@@ -419,6 +435,7 @@ declare module 'geocodio-library-node' {
 
   export interface GeocodedAddress {
     address_components: AddressComponents;
+    address_lines: string[];
     formatted_address: string;
     location: Location;
     accuracy: number;
@@ -502,7 +519,9 @@ declare module 'geocodio-library-node' {
     | 'au-federal-electorate'
     | 'au-federal-electorate-next'
     | 'au-state-electorate'
-    | 'gazetteer';
+    | 'gazetteer'
+    // Accepts newer fields while keeping autocomplete for the ones above
+    | (string & {});
 
   export interface SingleGeocodeResponse {
     results: GeocodedAddress[];
